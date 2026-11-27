@@ -40,7 +40,7 @@ const S = {
   volume: getSetting('volume', 1),
   autoGreet: getSetting('autoGreet', true),
   quiet: getSetting('quiet', false),   // master's "Quiet" switch: no sound at all
-  camView: getSetting('camView', true),
+  camView: getSetting('faceCam', false),   // camera picture on the face screen (detection runs either way)
   preview: getSetting('preview', true),
   visitors: getSetting('visitors', 0),
   mood: 'normal',
@@ -515,7 +515,7 @@ function onMasterMessage(msg) {
     case 'mute': S.muted = !!msg.on; setSetting('muted', S.muted); applyVolume(); break;
     case 'volume': S.volume = Math.max(0, Math.min(1, +msg.v || 0)); setSetting('volume', S.volume); applyVolume(); break;
     case 'autoGreet': S.autoGreet = !!msg.on; setSetting('autoGreet', S.autoGreet); break;
-    case 'camView': S.camView = !!msg.on; setSetting('camView', S.camView); break;
+    case 'camView': S.camView = !!msg.on; setSetting('faceCam', S.camView); break;
     case 'preview': S.preview = !!msg.on; setSetting('preview', S.preview); applyPreview(); break;
     case 'resetCount': S.visitors = 0; setSetting('visitors', 0); tracker.clear(); break;
     case 'mood': S.mood = ['happy', 'surprised', 'sleepy', 'love'].includes(msg.mood) ? msg.mood : 'normal'; break;

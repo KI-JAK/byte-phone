@@ -1,10 +1,10 @@
-// Offline cache: after one load with internet, both pages (detector model,
+﻿// Offline cache: after one load with internet, both pages (detector model,
 // greetings and all) run with no connection at all. Files are served from the
 // cache first and refreshed in the background, so after publishing an update
 // a page picks it up on its second reload.
 //
 // Bump CACHE when renaming or removing files.
-const CACHE = 'byte-v2';
+const CACHE = 'byte-v3';
 
 const CORE = [
   './',
