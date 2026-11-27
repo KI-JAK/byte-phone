@@ -509,7 +509,10 @@ const ARM = {
   queue: [], pendingSet: [null, null, null], busy: false,
   poses: getSetting('armPoses', []), moves: getSetting('armMoves', []),
   runToken: 0, runningMove: null,
+  speed: getSetting('armSpeed', 40),   // % of the firmware's top speed for poses/moves/Home
+  glideToken: 0,
 };
+const ARM_TOP_SPEED = 1500;            // µs per second: firmware MAX_SPEED 15 µs every 10 ms
 
 function armBytes(cmd, servo, value) {
   const b = new Uint8Array(4);
@@ -549,7 +552,34 @@ function armSend(cmd, servo = 0, value = 0) { ARM.queue.push(armBytes(cmd, servo
 function armSetJoint(i, us) { ARM.pendingSet[i] = Math.round(us); armPump(); }
 function armSetPose(pos) { pos.forEach((v, i) => { ARM.pendingSet[i] = Math.round(v); }); armPump(); }
 
+// Moves to a pose at the "Pose speed" setting by sending small steps (20 per
+// second, eased at both ends). Resolves when the arm should have arrived, or
+// early if cancelled by STOP, a slider, +/- or another pose.
+async function armGlide(pos) {
+  const token = ++ARM.glideToken;
+  const start = ARM.pos.map((v, i) => (v == null ? pos[i] : v));
+  const dist = Math.max(...pos.map((v, i) => Math.abs(v - start[i])));
+  const rate = ARM_TOP_SPEED * Math.min(100, Math.max(5, ARM.speed)) / 100;
+  if (ARM.speed >= 100 || dist < 10) {
+    armSetPose(pos);
+    await sleep((dist / ARM_TOP_SPEED) * 1000 + 150);
+    return token === ARM.glideToken;
+  }
+  const ms = (dist / rate) * 1000;
+  const t0 = performance.now();
+  for (;;) {
+    if (token !== ARM.glideToken || !ARM.connected) return false;
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    const e = k * k * (3 - 2 * k); // smoothstep: gentle start and stop
+    armSetPose(pos.map((v, i) => start[i] + (v - start[i]) * e));
+    if (k >= 1) return true;
+    await sleep(50);
+  }
+}
+function cancelGlide() { ARM.glideToken++; }
+
 function armStop() {
+  ARM.glideToken++;
   ARM.runToken++;
   ARM.runningMove = null;
   ARM.pendingSet.fill(null);
@@ -698,11 +728,12 @@ function saveArm() {
 function goPose(name) {
   const p = ARM.poses.find((x) => x.name === name);
   if (!p) return false;
-  armSetPose(p.pos);
+  armGlide(p.pos);
   return true;
 }
 
 function stopRunningMove() {
+  cancelGlide();
   if (ARM.runningMove) { ARM.runToken++; ARM.runningMove = null; renderArmLists(); }
 }
 
@@ -717,7 +748,10 @@ async function runMove(name) {
   renderArmLists();
   for (const step of move.steps) {
     if (token !== ARM.runToken || !ARM.connected) return 'stopped';
-    goPose(step.pose);
+    const p = ARM.poses.find((x) => x.name === step.pose);
+    // Travel at the pose speed, then hold. (Hold starts once the arm arrives.)
+    if (p) await armGlide(p.pos);
+    if (token !== ARM.runToken || !ARM.connected) return 'stopped';
     await sleep(Math.max(0.1, +step.hold || 1) * 1000);
   }
   if (token === ARM.runToken) { ARM.runningMove = null; renderArmLists(); }
@@ -822,7 +856,11 @@ function setupArm() {
     }
   };
   $('aStop').onclick = armStop;
-  $('aHome').onclick = () => { stopRunningMove(); armSend(ARM_CMD.HOME); };
+  $('aHome').onclick = () => { stopRunningMove(); armGlide(ARM.home.slice()); };
+  const showSpeed = () => { $('aSpeedV').textContent = ARM.speed >= 100 ? 'full' : ARM.speed + '%'; };
+  $('aSpeed').value = ARM.speed;
+  showSpeed();
+  $('aSpeed').addEventListener('input', () => { ARM.speed = +$('aSpeed').value; setSetting('armSpeed', ARM.speed); showSpeed(); });
   $('aSavePose').onclick = () => {
     if (!ARM.connected || ARM.pos.includes(null)) return toast('Connect the arm first');
     const name = (prompt('Name for this pose?') || '').trim();

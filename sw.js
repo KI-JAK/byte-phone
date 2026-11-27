@@ -4,7 +4,7 @@
 // a page picks it up on its second reload.
 //
 // Bump CACHE when renaming or removing files.
-const CACHE = 'byte-v4';
+const CACHE = 'byte-v5';
 
 const CORE = [
   './',

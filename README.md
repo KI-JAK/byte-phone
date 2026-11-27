@@ -107,6 +107,8 @@ background, which stops the audio and AI.
 - **Music:** add MP3s from the phone and play them on Byte's speaker. The music
   automatically dips under voice (AI, sounds, greetings).
 - **Arm:** a slider and −/+ buttons per joint (base, elbow, gripper), Home, a big **STOP**.
+  **Pose speed** (default 40%) sets how fast the arm travels to poses, moves and Home.
+  In a move, each hold time starts once the arm has arrived.
   **Poses:** move the arm, then "Save current position as pose". ⟳ overwrites a pose
   with the current position. **Moves:** a sequence of poses with hold times
   ("Wave" comes built in). The AI can also run moves ("wave at them").
