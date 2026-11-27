@@ -40,6 +40,7 @@ const S = {
   volume: getSetting('volume', 1),
   autoGreet: getSetting('autoGreet', true),
   quiet: getSetting('quiet', false),   // master's "Quiet" switch: no sound at all
+  speaker: getSetting('speaker', 'byte'),  // where sound plays: 'byte', 'master' or 'both' (set on the master)
   camView: getSetting('faceCam', false),   // camera picture on the face screen (detection runs either way)
   preview: getSetting('preview', true),
   visitors: getSetting('visitors', 0),
@@ -101,13 +102,24 @@ async function loadGreetings(attempt = 1) {
 }
 
 function applyVolume() {
-  if (outGain) outGain.gain.setTargetAtTime(S.muted || S.quiet ? 0 : S.volume, actx.currentTime, 0.05);
+  // In "master" speaker mode this phone stays silent (the analyser still sees
+  // the master's audio, so the mouth keeps moving).
+  const off = S.muted || S.quiet || S.speaker === 'master';
+  if (outGain) outGain.gain.setTargetAtTime(off ? 0 : S.volume, actx.currentTime, 0.05);
 }
 
 function playGreeting() {
   const now = performance.now();
-  if (!actx || S.muted || S.quiet || !greetBuffers.length) return 0;
+  if (!actx || S.muted || S.quiet) return 0;
   if (now < localSpeakingUntil || S.remoteVoice) return 0; // already talking
+  if (S.speaker !== 'byte') {
+    // Sound comes from the master phone: ask it to play a greeting.
+    if (!conn || !conn.open) return 0;
+    try { conn.send({ t: 'greetReq' }); } catch (e) { return 0; }
+    localSpeakingUntil = now + 3000;
+    return 3;
+  }
+  if (!greetBuffers.length) return 0;
   let idx = Math.floor(Math.random() * greetBuffers.length);
   if (greetBuffers.length > 1 && idx === lastGreetIdx) idx = (idx + 1) % greetBuffers.length;
   lastGreetIdx = idx;
@@ -484,7 +496,7 @@ function sendStats() {
       detFps: Math.round(S.detFps * 10) / 10, delegate: S.delegate,
       camOk: S.camOk, detectorOk: S.detectorOk,
       battery: S.battery, charging: S.charging,
-      muted: S.muted, quiet: S.quiet, volume: S.volume, autoGreet: S.autoGreet,
+      muted: S.muted, quiet: S.quiet, volume: S.volume, autoGreet: S.autoGreet, speaker: S.speaker,
       camView: S.camView, preview: S.preview, mood: S.mood, label: S.customLabel,
     });
   } catch (e) {}
@@ -521,6 +533,9 @@ function onMasterMessage(msg) {
     case 'label': S.customLabel = msg.text ? String(msg.text).slice(0, 40) : null; break;
     case 'voice': S.remoteVoice = !!msg.on; break;
     case 'quiet': S.quiet = !!msg.on; setSetting('quiet', S.quiet); applyVolume(); break;
+    case 'speaker':
+      S.speaker = ['master', 'both'].includes(msg.where) ? msg.where : 'byte';
+      setSetting('speaker', S.speaker); applyVolume(); break;
     case 'snap': sendFrame(msg.id); return;
     case 'reload': location.reload(); break;
     case 'ping': break;

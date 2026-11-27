@@ -96,6 +96,10 @@ background, which stops the audio and AI.
 - **Live:**
   - **🤫 Quiet** (top): one tap silences everything (commentary, greetings, sounds,
     music, AI). Use it while the panel next door is talking.
+  - **🔈 Sound plays on:** tap to switch between **Byte phone** (speaker on the dog),
+    **This phone** (the master's speaker, or a Bluetooth speaker paired to the master)
+    and **Both**. Greetings, commentary, sounds, music and AI all follow it. Byte's mouth
+    still moves in every mode.
   - **Commentary:** on/off, **💬 Comment now**, and a log of what Byte said and why.
   - People now, total visitors, Byte battery, camera preview, greet, mute,
     auto-greet, show/hide camera on the face, volume, face mood, custom text, reset count.
@@ -107,6 +111,8 @@ background, which stops the audio and AI.
 - **Music:** add MP3s from the phone and play them on Byte's speaker. The music
   automatically dips under voice (AI, sounds, greetings).
 - **Arm:** a slider and −/+ buttons per joint (base, elbow, gripper), Home, a big **STOP**.
+  **✋ Open / ✊ Close gripper** move only the claw. "Gripper open" and "Gripper close" can
+  also be used as steps in moves and on soundboard pads.
   **Pose speed** (default 40%) sets how fast the arm travels to poses, moves and Home.
   In a move, each hold time starts once the arm has arrived.
   **Poses:** move the arm, then "Save current position as pose". ⟳ overwrites a pose

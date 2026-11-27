@@ -127,6 +127,7 @@
     <!-- ================= LIVE ================= -->
     <section class="tab active" id="tab-live">
       <button class="btn quiet" id="bQuiet" style="width:100%;margin-bottom:12px">🤫 Quiet: off</button>
+      <button class="btn" id="bSpeaker" style="width:100%;margin-bottom:12px">🔈 Sound plays on: Byte phone</button>
       <div class="stats">
         <div class="stat"><div class="v" id="lPeople">–</div><div class="k">PEOPLE NOW</div></div>
         <div class="stat"><div class="v" id="lVisitors">–</div><div class="k">VISITORS</div></div>
@@ -218,6 +219,10 @@
       </div>
       <div class="hint" id="aInfo" style="margin:8px 0 14px">Power the arm, then Connect and pick "KI-ARM".</div>
       <div id="joints"></div>
+      <div class="grid2" style="margin-bottom:10px">
+        <button class="btn" id="aGripOpen">✋ Open gripper</button>
+        <button class="btn" id="aGripClose">✊ Close gripper</button>
+      </div>
       <button class="btn" id="aHome" style="width:100%">🏠 Home</button>
       <label class="field">Pose speed: <span id="aSpeedV"></span></label>
       <input type="range" id="aSpeed" min="5" max="100" step="5" value="40">
@@ -263,8 +268,10 @@
 
       <h2>Audio</h2>
       <div class="card">
-        <button class="btn small" id="cMonitor">Also play on this phone: off</button>
-        <div class="hint" style="margin-top:8px">Handy for testing. Leave off at the event (feedback).</div>
+        <button class="btn small" id="cMonitor">Sound plays on: Byte phone</button>
+        <div class="hint" style="margin-top:8px">Tap to switch: <b>Byte phone</b> (speaker on the dog) → <b>This phone</b>
+          (master's own speaker, or a Bluetooth speaker paired to it) → <b>Both</b>. Greetings, commentary, sounds,
+          music and AI all follow this. Same button on the Live tab.</div>
       </div>
 
       <h2>Commentary &amp; Byte's voice</h2>

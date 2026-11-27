@@ -45,7 +45,7 @@ function initMixer() {
   MIX.bus = ctx.createGain();
   MIX.dest = ctx.createMediaStreamDestination();
   MIX.monitorGain = ctx.createGain();
-  MIX.monitorGain.gain.value = getSetting('monitor', false) ? 1 : 0;
+  MIX.monitorGain.gain.value = SPEAKER !== 'byte' ? 1 : 0;
   MIX.bus.connect(MIX.dest);
   MIX.bus.connect(MIX.monitorGain);
   MIX.monitorGain.connect(ctx.destination);
@@ -61,6 +61,36 @@ function initMixer() {
   MIX.aiGain.connect(MIX.bus);
   MIX.aiGain.connect(MIX.aiAnalyser);
   setInterval(mixerTick, 100);
+}
+
+// Where all sound plays: 'byte' (dog's speaker), 'master' (this phone) or 'both'.
+// Everything is mixed here either way; this only decides which phone outputs it.
+let SPEAKER = getSetting('speaker', getSetting('monitor', false) ? 'both' : 'byte');
+const SPEAKER_LABEL = { byte: 'Byte phone', master: 'This phone', both: 'Both phones' };
+
+function setSpeaker(where) {
+  SPEAKER = where;
+  setSetting('speaker', where);
+  if (MIX.monitorGain) MIX.monitorGain.gain.value = where !== 'byte' ? 1 : 0;
+  sendToByte({ t: 'speaker', where });
+  renderSpeaker();
+}
+function cycleSpeaker() { setSpeaker({ byte: 'master', master: 'both', both: 'byte' }[SPEAKER]); }
+function renderSpeaker() {
+  const t = '🔈 Sound plays on: ' + SPEAKER_LABEL[SPEAKER];
+  [$('bSpeaker'), $('cMonitor')].forEach((b) => { if (b) { b.textContent = t; b.classList.toggle('on', SPEAKER !== 'byte'); } });
+}
+
+// Byte saw someone and wants a greeting, but sound comes from this phone.
+let greetIdx = -1;
+function playGreetingHere() {
+  if (QUIET || MIX.sfxPlaying.size || aiSpeaking()) return;
+  const g = pads.filter((p) => p.file && p.file.startsWith('url:audio/greetings/'));
+  const list = g.length ? g : DEFAULT_PADS;
+  let i = Math.floor(Math.random() * list.length);
+  if (list.length > 1 && i === greetIdx) i = (i + 1) % list.length;
+  greetIdx = i;
+  playPad(list[i], null);
 }
 
 function aiSpeaking() { return performance.now() - MIX.lastAiLoud < 500; }
@@ -117,9 +147,10 @@ function startLink() {
       peer.on('connection', (c) => {
         if (BYTE.conn && BYTE.conn !== c) try { BYTE.conn.close(); } catch (e) {}
         BYTE.conn = c;
-        c.on('open', () => { try { c.send({ t: 'quiet', on: QUIET }); } catch (e) {} });
+        c.on('open', () => { try { c.send({ t: 'quiet', on: QUIET }); c.send({ t: 'speaker', where: SPEAKER }); } catch (e) {} });
         c.on('data', (msg) => {
           if (!msg) return;
+          if (msg.t === 'greetReq') playGreetingHere();
           if (msg.t === 'stats') { BYTE.stats = msg; BYTE.lastStats = Date.now(); renderLive(); }
           if (msg.t === 'frame') onFrame(msg);
         });
@@ -288,7 +319,7 @@ async function playPad(pad, el) {
     };
     src.start();
     if (pad.move) runMove(pad.move);
-    if (!byteOnline()) toast('Byte phone not connected - sound plays nowhere');
+    if (SPEAKER === 'byte' && !byteOnline()) toast('Byte phone not connected - sound plays nowhere');
   } catch (e) {
     toast('Could not play: ' + e.message);
   }
@@ -320,7 +351,8 @@ function renderPads() {
 function editPad(pad) {
   const moveOpts = ['<option value="">(none)</option>']
     .concat(ARM.moves.map((m) => `<option ${m.name === pad.move ? 'selected' : ''}>${esc(m.name)}</option>`))
-    .concat(ARM.poses.map((p) => `<option value="pose:${esc(p.name)}" ${'pose:' + p.name === pad.move ? 'selected' : ''}>Pose: ${esc(p.name)}</option>`));
+    .concat(ARM.poses.map((p) => p.name).concat([GRIP_OPEN, GRIP_CLOSE])
+      .map((n) => `<option value="pose:${esc(n)}" ${'pose:' + n === pad.move ? 'selected' : ''}>Pose: ${esc(n)}</option>`));
   openSheet(`
     <h2>Edit sound</h2>
     <label class="field">Name</label><input type="text" id="pName" value="${esc(pad.name)}">
@@ -550,7 +582,17 @@ async function armPump() {
 
 function armSend(cmd, servo = 0, value = 0) { ARM.queue.push(armBytes(cmd, servo, value)); armPump(); }
 function armSetJoint(i, us) { ARM.pendingSet[i] = Math.round(us); armPump(); }
-function armSetPose(pos) { pos.forEach((v, i) => { ARM.pendingSet[i] = Math.round(v); }); armPump(); }
+// null in a pose = leave that joint where it is
+function armSetPose(pos) { pos.forEach((v, i) => { if (v != null) ARM.pendingSet[i] = Math.round(v); }); armPump(); }
+
+// Gripper-only "poses" (servo 3: lower µs = open, higher = closed, same as the button controller).
+// They can be used as steps in moves, on soundboard pads and by the AI.
+const GRIP_OPEN = 'Gripper open', GRIP_CLOSE = 'Gripper close';
+function gripPos(name) {
+  if (name === GRIP_OPEN) return [null, null, ARM.min[2]];
+  if (name === GRIP_CLOSE) return [null, null, ARM.max[2]];
+  return null;
+}
 
 // Moves to a pose at the "Pose speed" setting by sending small steps (20 per
 // second, eased at both ends). Resolves when the arm should have arrived, or
@@ -558,7 +600,7 @@ function armSetPose(pos) { pos.forEach((v, i) => { ARM.pendingSet[i] = Math.roun
 async function armGlide(pos) {
   const token = ++ARM.glideToken;
   const start = ARM.pos.map((v, i) => (v == null ? pos[i] : v));
-  const dist = Math.max(...pos.map((v, i) => Math.abs(v - start[i])));
+  const dist = Math.max(0, ...pos.map((v, i) => (v == null ? 0 : Math.abs(v - start[i]))));
   const rate = ARM_TOP_SPEED * Math.min(100, Math.max(5, ARM.speed)) / 100;
   if (ARM.speed >= 100 || dist < 10) {
     armSetPose(pos);
@@ -571,7 +613,7 @@ async function armGlide(pos) {
     if (token !== ARM.glideToken || !ARM.connected) return false;
     const k = Math.min(1, (performance.now() - t0) / ms);
     const e = k * k * (3 - 2 * k); // smoothstep: gentle start and stop
-    armSetPose(pos.map((v, i) => start[i] + (v - start[i]) * e));
+    armSetPose(pos.map((v, i) => (v == null ? null : start[i] + (v - start[i]) * e)));
     if (k >= 1) return true;
     await sleep(50);
   }
@@ -725,10 +767,15 @@ function saveArm() {
   setSetting('armMoves', ARM.moves);
 }
 
-function goPose(name) {
+function posePos(name) {
   const p = ARM.poses.find((x) => x.name === name);
-  if (!p) return false;
-  armGlide(p.pos);
+  return p ? p.pos : gripPos(name);
+}
+
+function goPose(name) {
+  const pos = posePos(name);
+  if (!pos) return false;
+  armGlide(pos);
   return true;
 }
 
@@ -748,9 +795,9 @@ async function runMove(name) {
   renderArmLists();
   for (const step of move.steps) {
     if (token !== ARM.runToken || !ARM.connected) return 'stopped';
-    const p = ARM.poses.find((x) => x.name === step.pose);
+    const pos = posePos(step.pose);
     // Travel at the pose speed, then hold. (Hold starts once the arm arrives.)
-    if (p) await armGlide(p.pos);
+    if (pos) await armGlide(pos);
     if (token !== ARM.runToken || !ARM.connected) return 'stopped';
     await sleep(Math.max(0.1, +step.hold || 1) * 1000);
   }
@@ -797,7 +844,8 @@ function editMove(move) {
   const isNew = !move;
   const draft = move ? JSON.parse(JSON.stringify(move)) : { name: '', steps: [] };
   const render = () => {
-    const opts = (sel) => ARM.poses.map((p) => `<option ${p.name === sel ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+    const opts = (sel) => ARM.poses.map((p) => p.name).concat([GRIP_OPEN, GRIP_CLOSE])
+      .map((n) => `<option ${n === sel ? 'selected' : ''}>${esc(n)}</option>`).join('');
     openSheet(`
       <h2>${isNew ? 'New move' : 'Edit move'}</h2>
       <label class="field">Name</label><input type="text" id="mvName" value="${esc(draft.name)}" placeholder="e.g. Grab and offer">
@@ -857,6 +905,8 @@ function setupArm() {
   };
   $('aStop').onclick = armStop;
   $('aHome').onclick = () => { stopRunningMove(); armGlide(ARM.home.slice()); };
+  $('aGripOpen').onclick = () => { stopRunningMove(); if (!ARM.connected) return toast('Arm not connected'); goPose(GRIP_OPEN); };
+  $('aGripClose').onclick = () => { stopRunningMove(); if (!ARM.connected) return toast('Arm not connected'); goPose(GRIP_CLOSE); };
   const showSpeed = () => { $('aSpeedV').textContent = ARM.speed >= 100 ? 'full' : ARM.speed + '%'; };
   $('aSpeed').value = ARM.speed;
   showSpeed();
@@ -911,7 +961,7 @@ function aiSend(ev) {
 }
 
 function aiTools() {
-  const moveNames = ARM.moves.map((m) => m.name).concat(ARM.poses.map((p) => 'pose:' + p.name));
+  const moveNames = ARM.moves.map((m) => m.name).concat(ARM.poses.map((p) => 'pose:' + p.name), ['pose:' + GRIP_OPEN, 'pose:' + GRIP_CLOSE]);
   return [
     {
       type: 'function',
@@ -1475,8 +1525,7 @@ function setupCommentary() {
 function renderSettings() {
   $('cCode').value = code;
   $('cByteUrl').textContent = new URL('byte.html?code=' + code, location.href).href;
-  $('cMonitor').textContent = 'Also play on this phone: ' + (getSetting('monitor', false) ? 'on' : 'off');
-  $('cMonitor').classList.toggle('on', getSetting('monitor', false));
+  renderSpeaker();
 }
 
 function setupSettings() {
@@ -1502,12 +1551,9 @@ function setupSettings() {
     url.searchParams.set('code', c);
     location.href = url.href;
   };
-  $('cMonitor').onclick = () => {
-    const on = !getSetting('monitor', false);
-    setSetting('monitor', on);
-    if (MIX.monitorGain) MIX.monitorGain.gain.value = on ? 1 : 0;
-    renderSettings();
-  };
+  $('cMonitor').onclick = cycleSpeaker;
+  $('bSpeaker').onclick = cycleSpeaker;
+  renderSpeaker();
   renderSettings();
 }
 
