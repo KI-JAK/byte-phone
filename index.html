@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#131316">
+<link rel="icon" href="data:,">
+<title>Byte Setup</title>
+<style>
+  :root { --indigo: #4B3CB0; --obsidian: #131316; --panel: #1d1b24; --muted: #a9a6b8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--obsidian); color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  .wrap { width: 100%; max-width: 440px; }
+  h1 { letter-spacing: .25em; margin: 0 0 4px; font-size: 28px; }
+  .sub { color: var(--muted); margin-bottom: 24px; }
+  label { display: block; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+  .row { display: flex; gap: 8px; }
+  input { flex: 1; font: inherit; font-size: 20px; letter-spacing: .15em; padding: 12px; border-radius: 10px;
+    border: 1px solid #3a3646; background: var(--panel); color: #fff; min-width: 0; }
+  button, a.btn { display: block; width: 100%; text-align: center; text-decoration: none; font: inherit; font-weight: 700;
+    border: 0; border-radius: 14px; padding: 18px; margin-top: 12px; background: var(--panel); color: #fff; }
+  .row button { width: auto; margin: 0; padding: 12px 16px; }
+  a.btn.primary { background: var(--indigo); }
+  a.btn small { display: block; font-weight: 400; color: #d8d4f5; margin-top: 4px; }
+  .hint { color: var(--muted); font-size: 13px; line-height: 1.5; margin-top: 20px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>BYTE</h1>
+    <div class="sub">Kingswell Innovation · phone setup</div>
+
+    <label for="code">Pairing code (use the same one on both phones)</label>
+    <div class="row">
+      <input id="code" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="newCode">New</button>
+    </div>
+
+    <a class="btn primary" id="toMaster" href="#">I'm the MASTER phone<small>Operator: soundboard, music, arm, AI</small></a>
+    <a class="btn" id="toByte" href="#">I'm the BYTE phone<small>On the dog: face, camera, greetings</small></a>
+
+    <div class="hint">
+      On the Byte phone, set Fully Kiosk's Start URL to the Byte address (shown in the master's
+      Settings tab). Open the master in Chrome, not Fully Kiosk, so it can use Bluetooth for the arm.
+    </div>
+  </div>
+  <script src="common.js"></script>
+  <script>
+    const input = document.getElementById('code');
+    input.value = pairingCode() || randomCode();
+    document.getElementById('newCode').onclick = () => { input.value = randomCode(); };
+    const go = (page) => (e) => {
+      e.preventDefault();
+      const c = cleanCode(input.value);
+      if (!c) { input.focus(); return; }
+      setSetting('code', c);
+      location.href = page + '?code=' + c;
+    };
+    document.getElementById('toMaster').onclick = go('master.html');
+    document.getElementById('toByte').onclick = go('byte.html');
+    registerServiceWorker();
+  </script>
+</body>
+</html>

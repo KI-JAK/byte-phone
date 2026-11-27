@@ -1,0 +1,15 @@
+# Byte's canned lines: one per line. Lines starting with # are ignored.
+# Played when the internet or the AI fails, when a generated line breaks the
+# rules, and (if set) now and then when nobody is in view.
+# On the master: Settings > Commentary > "Prepare offline lines" turns these
+# into speech once, so they work with no internet.
+Wow, busy in here! Has anyone seen my tennis ball?
+Come say hi, I promise I don't bite. I don't even have teeth.
+Ask my humans about automation. I'm just the cute one.
+Is anyone there? I'm a very good robot dog, I promise.
+Four legs, zero naps. Come and see what I can do!
+My battery is full and so is my curiosity. Come say hello!
+Psst! The Kingswell stand has the coolest robots. Including me.
+I've been walking all day and my paws still feel great. Robot life!
+Who wants to meet a robot dog? Over here!
+I'd wag my tail if I had one. Come visit Kingswell Innovation!

@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#131316">
+<link rel="icon" href="data:,">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Byte Master</title>
+<style>
+  :root {
+    --indigo: #4B3CB0; --indigo-2: #6a5ad6; --slate: #6F6E7E; --obsidian: #131316;
+    --panel: #1d1b24; --panel-2: #26232f; --text: #FFFFFF; --muted: #a9a6b8;
+    --ok: #30a46c; --warn: #f5a524; --bad: #e5484d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--obsidian); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px;
+    -webkit-tap-highlight-color: transparent; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top));
+    background: var(--panel); border-bottom: 1px solid #2f2c3a; }
+  header .title { font-weight: 800; letter-spacing: .12em; flex: 1; }
+  .pill { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--panel-2); color: var(--muted); white-space: nowrap; }
+  .pill.ok { background: rgba(48,164,108,.18); color: #7ee2a8; }
+  .pill.bad { background: rgba(229,72,77,.18); color: #ff9592; }
+  main { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 24px; }
+  nav { display: grid; grid-template-columns: repeat(6, 1fr); background: var(--panel); border-top: 1px solid #2f2c3a;
+    padding-bottom: env(safe-area-inset-bottom); }
+  nav button { background: none; border: 0; color: var(--muted); padding: 10px 0 12px; font: inherit; font-size: 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  nav button svg { width: 22px; height: 22px; }
+  nav button.active { color: var(--text); }
+  nav button.active svg { color: var(--indigo-2); }
+  .tab { display: none; }
+  .tab.active { display: block; }
+
+  h2 { font-size: 13px; letter-spacing: .18em; color: var(--muted); font-weight: 600; margin: 22px 0 10px; text-transform: uppercase; }
+  h2:first-child { margin-top: 0; }
+  .card { background: var(--panel); border-radius: 14px; padding: 14px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  button.btn { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 14px 12px; background: var(--panel-2);
+    color: var(--text); min-height: 52px; touch-action: manipulation; }
+  button.btn:active { transform: scale(.97); }
+  button.btn.primary { background: var(--indigo); }
+  button.btn.on { background: var(--indigo); }
+  button.btn.danger { background: #7a1a27; }
+  button.btn.stop { background: var(--bad); font-size: 20px; letter-spacing: .1em; }
+  button.btn.quiet { font-size: 18px; }
+  button.btn.quiet.on { background: var(--warn); color: #131316; }
+  button.btn.small { min-height: 40px; padding: 8px 12px; font-size: 14px; }
+  button.btn:disabled { opacity: .4; }
+  input[type=text], input[type=password], input[type=number], select, textarea {
+    font: inherit; background: var(--panel-2); color: var(--text); border: 1px solid #3a3646; border-radius: 10px; padding: 12px; width: 100%; }
+  textarea { min-height: 160px; resize: vertical; font-size: 14px; }
+  label.field { display: block; margin: 12px 0 6px; color: var(--muted); font-size: 14px; }
+  input[type=range] { width: 100%; accent-color: var(--indigo-2); height: 32px; }
+  .hint { color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+  /* live */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { background: var(--panel); border-radius: 14px; padding: 12px; text-align: center; }
+  .stat .v { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 11px; letter-spacing: .15em; color: var(--muted); margin-top: 2px; }
+  .preview { position: relative; background: #000; border-radius: 14px; overflow: hidden; aspect-ratio: 4 / 3; margin-top: 10px; }
+  .preview video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .preview .msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font: inherit; font-size: 14px; border: 1px solid #3a3646; background: var(--panel-2); color: var(--text); border-radius: 999px; padding: 8px 14px; }
+  .chip.on { background: var(--indigo); border-color: var(--indigo); }
+
+  /* soundboard */
+  .pads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pad { position: relative; font: inherit; font-weight: 600; font-size: 14px; border: 0; border-radius: 14px; aspect-ratio: 1;
+    background: linear-gradient(160deg, #3a2f8f, #241d5c); color: var(--text); padding: 8px; overflow: hidden; touch-action: manipulation; }
+  .pad.playing { outline: 3px solid #fff; }
+  .pad .badge { position: absolute; top: 6px; right: 8px; font-size: 16px; }
+  .pad.add { background: var(--panel-2); color: var(--muted); font-size: 28px; }
+  body.editing .pad:not(.add) { outline: 2px dashed var(--warn); }
+
+  /* music */
+  .track { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; }
+  .track.current { background: rgba(75,60,176,.3); }
+  .track .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* arm */
+  .joint { background: var(--panel); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .joint .head { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; }
+  .joint .head b { color: var(--text); }
+  .joint .ctl { display: grid; grid-template-columns: 52px 1fr 52px; gap: 10px; align-items: center; }
+  .list .item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .list .item .btn { flex: 1; text-align: left; }
+
+  /* ai */
+  .ptt { width: 100%; aspect-ratio: 1.6; border-radius: 24px; border: 0; font: inherit; font-size: 24px; font-weight: 800; letter-spacing: .08em;
+    color: #fff; background: radial-gradient(circle at 50% 40%, #6a5ad6, #3a2f8f); touch-action: none; user-select: none; -webkit-user-select: none; }
+  .ptt.live { background: radial-gradient(circle at 50% 40%, #ff6b6f, #a51d2b); }
+  .ptt:disabled { opacity: .35; }
+  .log { background: var(--panel); border-radius: 14px; padding: 12px; max-height: 260px; overflow-y: auto; font-size: 14px; line-height: 1.45; }
+  .log .who { color: var(--muted); font-size: 12px; }
+  .log .err { color: #ff9592; }
+
+  /* modal + overlay */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; align-items: flex-end; justify-content: center; z-index: 30; }
+  .modal.show { display: flex; }
+  .sheet { background: var(--panel); width: 100%; max-width: 560px; border-radius: 18px 18px 0 0; padding: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom));
+    max-height: 88vh; overflow-y: auto; }
+  .start { position: fixed; inset: 0; z-index: 40; background: var(--obsidian); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
+  .start.hide { display: none; }
+  .start .logo { font-size: 30px; font-weight: 800; letter-spacing: .25em; }
+  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #000; color: #fff; padding: 10px 16px;
+    border-radius: 10px; font-size: 14px; z-index: 50; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  .toast.show { opacity: .92; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="title">BYTE · MASTER</div>
+    <span class="pill" id="pillByte">Byte offline</span>
+    <span class="pill" id="pillArm">Arm off</span>
+    <span class="pill" id="pillAi">AI off</span>
+  </header>
+
+  <main>
+    <!-- ================= LIVE ================= -->
+    <section class="tab active" id="tab-live">
+      <button class="btn quiet" id="bQuiet" style="width:100%;margin-bottom:12px">🤫 Quiet: off</button>
+      <div class="stats">
+        <div class="stat"><div class="v" id="lPeople">–</div><div class="k">PEOPLE NOW</div></div>
+        <div class="stat"><div class="v" id="lVisitors">–</div><div class="k">VISITORS</div></div>
+        <div class="stat"><div class="v" id="lBattery">–</div><div class="k">BYTE BATTERY</div></div>
+      </div>
+      <div class="hint" id="lInfo" style="margin-top:8px">Waiting for the Byte phone…</div>
+      <div class="preview"><video id="preview" playsinline muted autoplay></video><div class="msg" id="previewMsg">No camera preview</div></div>
+
+      <h2>Commentary</h2>
+      <div class="grid2">
+        <button class="btn" id="cmOn">Commentary: off</button>
+        <button class="btn primary" id="cmNow">💬 Comment now</button>
+      </div>
+      <div class="hint" id="cmStatus" style="margin-top:8px">Byte looks around and comments every so often.</div>
+      <div class="log" id="cmLog" style="margin-top:8px;max-height:170px"><div class="hint">No comments yet.</div></div>
+
+      <h2>Byte</h2>
+      <div class="grid2">
+        <button class="btn primary" id="bGreet">👋 Greet now</button>
+        <button class="btn" id="bMute">🔇 Mute Byte</button>
+        <button class="btn" id="bAuto">Auto-greet</button>
+        <button class="btn" id="bCamView">Camera on face</button>
+        <button class="btn" id="bPreview">Preview here</button>
+        <button class="btn danger" id="bReset">Reset visitors</button>
+      </div>
+      <label class="field">Byte speaker volume</label>
+      <input type="range" id="bVolume" min="0" max="1" step="0.05" value="1">
+
+      <h2>Face</h2>
+      <div class="chips" id="moods">
+        <button class="chip on" data-mood="normal">Normal</button>
+        <button class="chip" data-mood="happy">Happy</button>
+        <button class="chip" data-mood="surprised">Surprised</button>
+        <button class="chip" data-mood="love">Love</button>
+        <button class="chip" data-mood="sleepy">Sleepy</button>
+      </div>
+      <label class="field">Text under the face (blank = automatic)</label>
+      <div class="row" style="flex-wrap:nowrap">
+        <input type="text" id="bLabel" maxlength="40" placeholder="e.g. WELCOME TO KINGSWELL">
+        <button class="btn small" id="bLabelSet">Set</button>
+      </div>
+      <h2>Byte phone</h2>
+      <button class="btn small" id="bReload">Reload Byte page</button>
+    </section>
+
+    <!-- ================= SOUNDS ================= -->
+    <section class="tab" id="tab-sounds">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <div class="hint">Tap to play on Byte's speaker.</div>
+        <div class="row">
+          <button class="btn small" id="sAddLine">+ Line</button>
+          <button class="btn small" id="sEdit">Edit</button>
+        </div>
+      </div>
+      <div class="pads" id="pads"></div>
+      <input type="file" id="sFile" accept="audio/*" multiple hidden>
+      <label class="field">Soundboard volume</label>
+      <input type="range" id="sVolume" min="0" max="1" step="0.05" value="1">
+      <button class="btn small" id="sStopAll" style="margin-top:10px">Stop all sounds</button>
+    </section>
+
+    <!-- ================= MUSIC ================= -->
+    <section class="tab" id="tab-music">
+      <div class="card">
+        <div id="mNow" style="font-weight:700;margin-bottom:10px">Nothing playing</div>
+        <div class="grid3">
+          <button class="btn" id="mPrev">⏮</button>
+          <button class="btn primary" id="mPlay">▶</button>
+          <button class="btn" id="mNext">⏭</button>
+        </div>
+        <label class="field">Music volume</label>
+        <input type="range" id="mVolume" min="0" max="1" step="0.05" value="0.6">
+        <div class="row" style="margin-top:8px">
+          <button class="btn small on" id="mDuck">Duck under voice: on</button>
+          <button class="btn small" id="mShuffle">Shuffle: off</button>
+        </div>
+      </div>
+      <h2>Playlist</h2>
+      <div id="mList"></div>
+      <input type="file" id="mFile" accept="audio/*" multiple hidden>
+      <button class="btn" id="mAdd" style="width:100%;margin-top:6px">+ Add music from this phone</button>
+    </section>
+
+    <!-- ================= ARM ================= -->
+    <section class="tab" id="tab-arm">
+      <div class="grid2">
+        <button class="btn primary" id="aConnect">Connect arm</button>
+        <button class="btn stop" id="aStop">STOP</button>
+      </div>
+      <div class="hint" id="aInfo" style="margin:8px 0 14px">Power the arm, then Connect and pick "KI-ARM".</div>
+      <div id="joints"></div>
+      <button class="btn" id="aHome" style="width:100%">🏠 Home</button>
+
+      <h2>Poses</h2>
+      <div class="list" id="poses"></div>
+      <button class="btn" id="aSavePose" style="width:100%">+ Save current position as pose</button>
+
+      <h2>Moves</h2>
+      <div class="list" id="moves"></div>
+      <button class="btn" id="aNewMove" style="width:100%">+ New move</button>
+    </section>
+
+    <!-- ================= AI ================= -->
+    <section class="tab" id="tab-ai">
+      <div class="grid2" style="margin-bottom:12px">
+        <button class="btn primary" id="iConnect">Start AI</button>
+        <button class="btn" id="iStop" disabled>Stop AI</button>
+      </div>
+      <button class="ptt" id="ptt" disabled>HOLD TO TALK</button>
+      <div class="hint" style="margin:8px 0 14px">Hold the button and let the visitor speak close to this phone. Release to get Byte's answer.</div>
+      <label class="field">Make Byte say something</label>
+      <div class="row" style="flex-wrap:nowrap">
+        <input type="text" id="iSay" placeholder="e.g. Come and see the robot arm!">
+        <button class="btn small" id="iSayBtn">Say</button>
+      </div>
+      <h2>Conversation</h2>
+      <div class="log" id="iLog"><div class="hint">Nothing yet.</div></div>
+    </section>
+
+    <!-- ================= SETTINGS ================= -->
+    <section class="tab" id="tab-settings">
+      <h2>Pairing</h2>
+      <div class="card">
+        <label class="field" style="margin-top:0">Pairing code (same on both phones)</label>
+        <div class="row" style="flex-wrap:nowrap">
+          <input type="text" id="cCode" autocomplete="off">
+          <button class="btn small" id="cCodeSave">Save</button>
+        </div>
+        <div class="hint" style="margin-top:10px">Byte phone address (Fully Kiosk start URL):</div>
+        <div id="cByteUrl" style="word-break:break-all;margin-top:4px;font-family:monospace;font-size:13px"></div>
+      </div>
+
+      <h2>Audio</h2>
+      <div class="card">
+        <button class="btn small" id="cMonitor">Also play on this phone: off</button>
+        <div class="hint" style="margin-top:8px">Handy for testing. Leave off at the event (feedback).</div>
+      </div>
+
+      <h2>Commentary &amp; Byte's voice</h2>
+      <div class="card">
+        <label class="field" style="margin-top:0">Comment every (seconds)</label>
+        <input type="number" id="cmInterval" min="8" max="600" step="1">
+        <label class="field">When nobody is in view</label>
+        <select id="cmWhenEmpty">
+          <option value="canned">Say a canned line now and then</option>
+          <option value="quiet">Stay quiet</option>
+        </select>
+        <label class="field">Vision model</label>
+        <select id="cmVision">
+          <option value="gpt-4o">gpt-4o (as FLEXDROID; cheaper per image at low detail)</option>
+          <option value="gpt-4o-mini">gpt-4o-mini</option>
+        </select>
+        <label class="field">Speech model</label>
+        <select id="cmTts">
+          <option value="gpt-4o-mini-tts">gpt-4o-mini-tts (follows the voice style below)</option>
+          <option value="tts-1">tts-1 (faster, ignores the style)</option>
+          <option value="tts-1-hd">tts-1-hd</option>
+        </select>
+        <label class="field">Voice (audition them at openai.fm)</label>
+        <select id="cmVoice">
+          <option>sage</option><option>alloy</option><option>ash</option><option>ballad</option><option>coral</option>
+          <option>echo</option><option>fable</option><option>nova</option><option>onyx</option><option>shimmer</option><option>verse</option>
+        </select>
+        <label class="field">Voice style (gpt-4o-mini-tts only)</label>
+        <textarea id="cmVoiceStyle" style="min-height:100px"></textarea>
+        <label class="field">Commentary personality and rules</label>
+        <textarea id="cmPrompt"></textarea>
+        <label class="field">Canned lines (one per line): offline fallback</label>
+        <textarea id="cmCanned"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn small primary" id="cmSave">Save</button>
+          <button class="btn small" id="cmDefaults">Back to file defaults</button>
+        </div>
+        <button class="btn" id="cmPrepare" style="width:100%;margin-top:12px">⬇ Prepare offline lines</button>
+        <div class="hint" id="cmPrepareStatus" style="margin-top:6px">Turns the canned lines and soundboard lines into speech once (needs internet), so they play with no connection.</div>
+      </div>
+
+      <h2>AI conversation</h2>
+      <div class="card">
+        <label class="field" style="margin-top:0">OpenAI API key (stays on this phone only, used by everything)</label>
+        <input type="password" id="cKey" autocomplete="off" placeholder="sk-...">
+        <label class="field">Model</label>
+        <select id="cModel">
+          <option value="gpt-realtime-mini">gpt-realtime-mini (cheaper)</option>
+          <option value="gpt-realtime">gpt-realtime (better)</option>
+        </select>
+        <label class="field">Voice</label>
+        <select id="cVoice">
+          <option>marin</option><option>cedar</option><option>alloy</option><option>ash</option>
+          <option>ballad</option><option>coral</option><option>echo</option><option>sage</option>
+          <option>shimmer</option><option>verse</option>
+        </select>
+        <label class="field">Byte's personality (instructions)</label>
+        <textarea id="cPersona"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn small primary" id="cSaveAi">Save AI settings</button>
+          <button class="btn small" id="cResetPersona">Default personality</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav id="nav">
+    <button data-tab="live" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/></svg>Live</button>
+    <button data-tab="sounds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Sounds</button>
+    <button data-tab="music"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Music</button>
+    <button data-tab="arm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h8M8 20v-5l5-6 5 3M13 9l-2-4"/><circle cx="8" cy="15" r="1.5"/><circle cx="13" cy="9" r="1.5"/></svg>Arm</button>
+    <button data-tab="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>AI</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+  </nav>
+
+  <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+  <div class="toast" id="toast"></div>
+
+  <div class="start" id="start">
+    <div class="logo">BYTE</div>
+    <div class="hint">Master control · Kingswell Innovation</div>
+    <button class="btn primary" id="startBtn" style="min-width:220px">Tap to start</button>
+    <div class="hint" style="max-width:320px">Allow the microphone when asked. It's used for the AI and to connect to the Byte phone.</div>
+  </div>
+
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="common.js"></script>
+  <script src="master.js"></script>
+</body>
+</html>

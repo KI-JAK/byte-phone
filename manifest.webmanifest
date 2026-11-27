@@ -1,0 +1,9 @@
+{
+  "name": "Byte Master",
+  "short_name": "Byte",
+  "start_url": "master.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#131316",
+  "theme_color": "#131316"
+}

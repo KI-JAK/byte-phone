@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#131316">
+<link rel="icon" href="data:,">
+<title>Byte</title>
+<style>
+  /* Kingswell Innovation palette: Indigo #4B3CB0, Slate #6F6E7E, Obsidian #131316, White */
+  :root {
+    --indigo: #4B3CB0;
+    --indigo-glow: rgba(75, 60, 176, 0.6);
+    --slate: #6F6E7E;
+    --obsidian: #131316;
+    --white: #FFFFFF;
+    --eye: min(13vw, 20vh);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, #1c1a22 0%, #000 100%);
+    color: var(--white);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---- layout: face + camera side by side (landscape) or stacked (portrait) ---- */
+  .app { position: absolute; inset: 0; display: grid; }
+  @media (orientation: landscape) {
+    .app { grid-template-columns: 44% 56%; grid-template-rows: 1fr auto; }
+    .face { grid-column: 1; grid-row: 1; }
+    .cam  { grid-column: 2; grid-row: 1 / span 2; }
+    .stats { grid-column: 1; grid-row: 2; }
+    :root { --eye: min(9vw, 22vh); }
+  }
+  @media (orientation: portrait) {
+    .app { grid-template-rows: 42% 1fr auto; }
+    .face { grid-row: 1; } .cam { grid-row: 2; } .stats { grid-row: 3; }
+    :root { --eye: min(17vw, 11vh); }
+  }
+  body.cam-off .app { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+  body.cam-off .cam { display: none; }
+  body.cam-off .face { grid-column: 1; grid-row: 1; }
+  body.cam-off .stats { grid-column: 1; grid-row: 2; }
+  body.cam-off { --eye: min(22vw, 26vh); }
+
+  /* ---- face ---- */
+  .face {
+    position: relative; min-height: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .brand { position: absolute; top: 3vh; left: 0; right: 0; text-align: center;
+           font-size: 1.6vh; letter-spacing: .35em; color: var(--slate); }
+  .eyes { display: flex; gap: calc(var(--eye) * 0.55); }
+  .eye {
+    width: var(--eye); height: var(--eye); border-radius: 50%;
+    background: var(--indigo); box-shadow: 0 0 calc(var(--eye) * .45) var(--indigo-glow);
+    transition: all .35s ease; position: relative;
+  }
+  .mouth {
+    margin-top: calc(var(--eye) * .45);
+    width: calc(var(--eye) * .8); height: calc(var(--eye) * .09);
+    background: var(--indigo); border-radius: 999px; opacity: .9;
+    transition: width .2s ease, background .35s ease;
+  }
+  .label { margin-top: calc(var(--eye) * .35); font-size: 2vh; letter-spacing: .25em;
+           text-transform: uppercase; opacity: .85; min-height: 1.2em; text-align: center; padding: 0 3vw; }
+
+  body.PATROLLING .eye { animation: blink 4.5s infinite; }
+  body.VISITOR_DETECTED .eye, body.SPEAKING .eye {
+    transform: scale(1.18); background: var(--white); box-shadow: 0 0 calc(var(--eye) * .5) rgba(255,255,255,.7);
+  }
+  body.VISITOR_DETECTED .mouth, body.SPEAKING .mouth { background: var(--white); }
+  body.SPEAKING .eye { animation: none; }
+
+  /* moods (set from the master phone) */
+  body.mood-happy .eye { border-radius: 50% 50% 12% 12% / 60% 60% 12% 12%; }
+  body.mood-happy .mouth { width: calc(var(--eye) * 1.1); }
+  body.mood-surprised .eye { transform: scale(1.35) !important; }
+  body.mood-surprised .mouth { width: calc(var(--eye) * .35); border-radius: 50%; }
+  body.mood-sleepy .eye { transform: scaleY(.18) !important; animation: none !important; opacity: .7; }
+  body.mood-love .eye { background: #ff5a8a !important; box-shadow: 0 0 calc(var(--eye) * .5) rgba(255,90,138,.7) !important; }
+
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+
+  /* ---- camera view ---- */
+  .cam { position: relative; overflow: hidden; background: #000; min-height: 0; }
+  .cam video, .cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cam video { object-fit: cover; }
+  .cam video.mirror { transform: scaleX(-1); }
+  .cam .tag {
+    position: absolute; top: 1.5vh; left: 1.5vh; padding: .5vh 1.2vh; border-radius: 1vh;
+    background: rgba(19,19,22,.7); font-size: 1.5vh; letter-spacing: .2em; color: var(--white);
+  }
+  .cam .tag::before { content: ''; display: inline-block; width: 1vh; height: 1vh; margin-right: .8vh;
+                      border-radius: 50%; background: #e5484d; animation: rec 1.6s infinite; }
+  @keyframes rec { 50% { opacity: .2; } }
+  .cam .cam-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                  color: var(--slate); font-size: 2vh; letter-spacing: .15em; text-align: center; padding: 2vh; }
+
+  /* ---- stats strip ---- */
+  .stats {
+    display: flex; justify-content: space-around; align-items: center; gap: 2vw;
+    padding: 1.6vh 2vw calc(1.6vh + env(safe-area-inset-bottom));
+    background: rgba(75,60,176,.18); border-top: 1px solid rgba(75,60,176,.5);
+  }
+  .stat { text-align: center; }
+  .stat .v { font-size: 4.2vh; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 1.3vh; letter-spacing: .25em; color: #b9b4e6; margin-top: .6vh; }
+
+  /* ---- operator bits ---- */
+  .link-dot { position: absolute; top: 1.2vh; right: 1.2vh; width: 1.1vh; height: 1.1vh; border-radius: 50%;
+              background: #444; z-index: 5; }
+  .link-dot.on { background: #30a46c; }
+  .hotcorner { position: absolute; top: 0; left: 0; width: 14vmin; height: 14vmin; z-index: 6; }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.85); flex-direction: column; gap: 2vh; padding: 4vw; text-align: center;
+  }
+  .overlay.show { display: flex; }
+  .overlay button, .menu button {
+    font: inherit; font-size: 2.2vh; padding: 1.6vh 3vh; border-radius: 1.4vh; border: 0;
+    background: var(--indigo); color: var(--white); min-width: 40vmin;
+  }
+  .menu button.secondary { background: #2a2833; }
+  .menu button.danger { background: #8a1c2b; }
+  .menu .row { display: flex; flex-wrap: wrap; gap: 1.5vh; justify-content: center; }
+  .menu input { font: inherit; font-size: 2.2vh; padding: 1.2vh; border-radius: 1vh; border: 1px solid var(--slate);
+                background: #1c1a22; color: var(--white); width: 22ch; text-align: center; }
+  .small { font-size: 1.6vh; color: #b9b4e6; }
+</style>
+</head>
+<body class="PATROLLING">
+  <div class="app">
+    <section class="face">
+      <div class="brand">KINGSWELL INNOVATION</div>
+      <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+      <div class="mouth" id="mouth"></div>
+      <div class="label" id="label">BYTE // PATROLLING</div>
+    </section>
+
+    <section class="cam" id="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+      <div class="tag">BYTE VISION</div>
+      <div class="cam-msg" id="camMsg">STARTING CAMERA…</div>
+    </section>
+
+    <section class="stats">
+      <div class="stat"><div class="v" id="sPeople">0</div><div class="k">PEOPLE NOW</div></div>
+      <div class="stat"><div class="v" id="sVisitors">0</div><div class="k">VISITORS</div></div>
+    </section>
+  </div>
+
+  <div class="link-dot" id="linkDot" title="Master phone link"></div>
+  <div class="hotcorner" id="hotcorner"></div>
+
+  <!-- Shown only if the browser blocks audio until a tap (set "Autoplay audio" in Fully Kiosk to avoid it) -->
+  <div class="overlay" id="tapToStart">
+    <div style="font-size:3vh;letter-spacing:.2em">BYTE</div>
+    <button id="startBtn">Tap to start</button>
+  </div>
+
+  <!-- Operator menu: long-press the top-left corner for 1.5 s -->
+  <div class="overlay menu" id="menu">
+    <div class="row">
+      <button id="mGreet">Greet now</button>
+      <button id="mMute">Mute</button>
+      <button id="mCam">Hide camera</button>
+    </div>
+    <div class="row">
+      <button id="mAuto" class="secondary">Auto-greet: on</button>
+      <button id="mReset" class="danger">Reset visitors</button>
+      <button id="mReload" class="secondary">Reload</button>
+    </div>
+    <div class="row">
+      <input id="mCode" placeholder="pairing code" autocomplete="off">
+      <button id="mSaveCode" class="secondary">Save code</button>
+    </div>
+    <div class="small" id="mInfo"></div>
+    <button id="mClose" class="secondary">Close</button>
+  </div>
+
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="common.js"></script>
+  <script type="module" src="byte.js"></script>
+</body>
+</html>
