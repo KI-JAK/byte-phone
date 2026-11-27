@@ -381,7 +381,6 @@ function updateFace() {
   if (cls !== shownState) { document.body.className = cls; shownState = cls; }
   const label = S.customLabel || FACE_TEXT[S.robotState];
   if ($('label').textContent !== label) $('label').textContent = label;
-  $('sPeople').textContent = S.people;
 
   // Mouth follows the actual sound level while speaking
   const m = $('mouth');

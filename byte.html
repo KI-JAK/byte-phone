@@ -29,21 +29,19 @@
   /* ---- layout: face + camera side by side (landscape) or stacked (portrait) ---- */
   .app { position: absolute; inset: 0; display: grid; }
   @media (orientation: landscape) {
-    .app { grid-template-columns: 44% 56%; grid-template-rows: 1fr auto; }
+    .app { grid-template-columns: 44% 56%; grid-template-rows: 1fr; }
     .face { grid-column: 1; grid-row: 1; }
-    .cam  { grid-column: 2; grid-row: 1 / span 2; }
-    .stats { grid-column: 1; grid-row: 2; }
+    .cam  { grid-column: 2; grid-row: 1; }
     :root { --eye: min(9vw, 22vh); }
   }
   @media (orientation: portrait) {
-    .app { grid-template-rows: 42% 1fr auto; }
-    .face { grid-row: 1; } .cam { grid-row: 2; } .stats { grid-row: 3; }
+    .app { grid-template-rows: 42% 1fr; }
+    .face { grid-row: 1; } .cam { grid-row: 2; }
     :root { --eye: min(17vw, 11vh); }
   }
-  body.cam-off .app { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+  body.cam-off .app { grid-template-columns: 1fr; grid-template-rows: 1fr; }
   body.cam-off .cam { display: none; }
   body.cam-off .face { grid-column: 1; grid-row: 1; }
-  body.cam-off .stats { grid-column: 1; grid-row: 2; }
   body.cam-off { --eye: min(22vw, 26vh); }
 
   /* ---- face ---- */
@@ -53,35 +51,40 @@
   }
   .brand { position: absolute; top: 3vh; left: 0; right: 0; text-align: center;
            font-size: 1.6vh; letter-spacing: .35em; color: var(--slate); }
-  .eyes { display: flex; gap: calc(var(--eye) * 0.55); }
+  /* Eyes in the FLEXDROID style: wide rounded purple bars that blink, and open
+     up taller when someone is in front of Byte or Byte is talking. */
+  .eyes { display: flex; align-items: center; gap: calc(var(--eye) * 0.45); height: calc(var(--eye) * 1.2); }
   .eye {
-    width: var(--eye); height: var(--eye); border-radius: 50%;
-    background: var(--indigo); box-shadow: 0 0 calc(var(--eye) * .45) var(--indigo-glow);
-    transition: all .35s ease; position: relative;
+    --c: #8000ff; --glow: rgba(128, 0, 255, .55);
+    width: calc(var(--eye) * 1.6); height: calc(var(--eye) * .3);
+    border-radius: calc(var(--eye) * .12);
+    background: var(--c); box-shadow: 0 0 calc(var(--eye) * .4) var(--glow);
+    transition: height .3s ease, width .3s ease, border-radius .3s ease, background .3s ease, box-shadow .3s ease;
   }
   .mouth {
-    margin-top: calc(var(--eye) * .45);
+    margin-top: calc(var(--eye) * .35);
     width: calc(var(--eye) * .8); height: calc(var(--eye) * .09);
-    background: var(--indigo); border-radius: 999px; opacity: .9;
+    background: #8000ff; border-radius: 999px; opacity: .9;
     transition: width .2s ease, background .35s ease;
   }
   .label { margin-top: calc(var(--eye) * .35); font-size: 2vh; letter-spacing: .25em;
            text-transform: uppercase; opacity: .85; min-height: 1.2em; text-align: center; padding: 0 3vw; }
 
-  body.PATROLLING .eye { animation: blink 4.5s infinite; }
+  .eye { animation: blink 4.5s infinite; }
   body.VISITOR_DETECTED .eye, body.SPEAKING .eye {
-    transform: scale(1.18); background: var(--white); box-shadow: 0 0 calc(var(--eye) * .5) rgba(255,255,255,.7);
+    height: calc(var(--eye) * .8); --glow: rgba(150, 60, 255, .8);
   }
-  body.VISITOR_DETECTED .mouth, body.SPEAKING .mouth { background: var(--white); }
   body.SPEAKING .eye { animation: none; }
 
   /* moods (set from the master phone) */
-  body.mood-happy .eye { border-radius: 50% 50% 12% 12% / 60% 60% 12% 12%; }
+  body.mood-happy .eye { height: calc(var(--eye) * .55);
+    border-radius: calc(var(--eye) * .8) calc(var(--eye) * .8) calc(var(--eye) * .08) calc(var(--eye) * .08); }
   body.mood-happy .mouth { width: calc(var(--eye) * 1.1); }
-  body.mood-surprised .eye { transform: scale(1.35) !important; }
+  body.mood-surprised .eye { width: calc(var(--eye) * 1.05); height: calc(var(--eye) * 1.05); border-radius: calc(var(--eye) * .3); }
   body.mood-surprised .mouth { width: calc(var(--eye) * .35); border-radius: 50%; }
-  body.mood-sleepy .eye { transform: scaleY(.18) !important; animation: none !important; opacity: .7; }
-  body.mood-love .eye { background: #ff5a8a !important; box-shadow: 0 0 calc(var(--eye) * .5) rgba(255,90,138,.7) !important; }
+  body.mood-sleepy .eye { height: calc(var(--eye) * .08); animation: none; opacity: .7; }
+  body.mood-love .eye { --c: #ff5a8a; --glow: rgba(255, 90, 138, .7); }
+  body.mood-love .mouth { background: #ff5a8a; }
 
   @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
 
@@ -149,9 +152,6 @@
       <div class="cam-msg" id="camMsg">STARTING CAMERA…</div>
     </section>
 
-    <section class="stats">
-      <div class="stat"><div class="v" id="sPeople">0</div><div class="k">PEOPLE NOW</div></div>
-    </section>
   </div>
 
   <div class="link-dot" id="linkDot" title="Master phone link"></div>
