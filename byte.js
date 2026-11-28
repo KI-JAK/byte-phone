@@ -24,10 +24,12 @@ const CFG = {
   LINK_TIMEOUT_MS: 7000,   // no message from master for this long = link down
 };
 
+// Status text under the face. Empty = clean face; a custom text from the
+// master's Live tab still shows.
 const FACE_TEXT = {
-  PATROLLING: 'BYTE // PATROLLING',
-  VISITOR_DETECTED: 'HELLO THERE',
-  SPEAKING: 'BYTE // SPEAKING',
+  PATROLLING: '',
+  VISITOR_DETECTED: '',
+  SPEAKING: '',
 };
 
 const $ = (id) => document.getElementById(id);
